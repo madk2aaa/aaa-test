@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Year of Creation / Publication (Jun 2026)</title>
+<style>
+:root{--bg:#f6f3f8;--card:#fff;--ink:#222;--muted:#666;--accent:#1190ff;--navy:#12239b;--line:#e4dce8;--hover:rgba(17,144,255,.12)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1d1a21;--card:#26222b;--ink:#f1eef3;--muted:#aaa;--line:#3a3442;--hover:rgba(17,144,255,.22)}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);padding:16px}
+h1{font-size:22px;margin:8px 0 4px}
+h2{font-size:15px;margin:0 0 10px}
+.sub{color:var(--muted);font-size:13px;margin-bottom:12px}
+.layout{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
+@media (max-width:800px){.layout{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.side{position:sticky;top:12px}
+.sortbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.sortbar button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;border-radius:999px;cursor:pointer;font-size:13px}
+.sortbar button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.row{display:grid;grid-template-columns:56px 1fr 64px;align-items:center;gap:8px;padding:3px 6px;border-radius:6px;cursor:pointer;font-size:13px}
+.row:hover,.row.sel{background:var(--hover)}
+.bar{height:12px;background:var(--accent);border-radius:3px;min-width:2px}
+.val{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+#detail h3{margin:0 0 6px;font-size:16px;word-break:break-word}
+#detail .big{font-size:28px;font-weight:700;margin:6px 0;font-variant-numeric:tabular-nums}
+#detail dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px}
+#detail dt{color:var(--muted)}
+#detail dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#detail a{display:inline-block;margin-top:14px;background:var(--navy);color:#fff;text-decoration:none;padding:9px 14px;border-radius:8px;font-size:14px}
+.hint{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+
+<h1>Year of Creation / Publication</h1>
+<div class="sub">Last updated December 2026. Click any row for details.</div>
+
+<div class="layout">
+  <div class="card" id="chart"></div>
+  <div class="side"><div class="card" id="detail"></div></div>
+</div>
+
+<script>
+// Replace with the real base URL of your collection pages.
+const BASE_URL = "https://aaa.org.hk/en/collections/search/search/";
+const LABEL = "Year of Creation / Publication";
+const ITEMS = [
+  [2026,123],[2025,420],[2024,531],[2023,721],[2022,657],[2021,604],[2020,660],[2019,839],[2018,1039],
+  [2017,1143],[2016,1274],[2015,1495],[2014,1539],[2013,1977],[2012,2275],[2011,2971],[2010,3380],
+  [2009,3682],[2008,5229],[2007,4330],[2006,3960],[2005,4481],[2004,3951],[2003,3846],[2002,3015],
+  [2001,2626],[2000,2558],[1999,2701],[1998,2685],[1997,3285],[1996,2729],[1995,2816],[1994,2862],
+  [1993,3462],[1992,2859],[1991,2263],[1990,1898],[1989,1841],[1988,1847],[1987,1015],[1986,1823],
+  [1985,1379],[1984,1157],[1983,1067],[1982,912],[1981,758],[1979,788],[1978,825],[1977,965],
+  [1976,595],[1975,668],[1974,522],[1973,351],[1972,331]
+];
+
+const fmt = n => n.toLocaleString("en-US");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct = (v,t) => (v/t*100).toFixed(1) + "%";
+
+const base = ITEMS.map(([y,v]) => ({name:String(y), value:v}));
+const total = base.reduce((s,i) => s + i.value, 0);
+const max = Math.max(...base.map(i => i.value));
+const byValue = [...base].sort((a,b) => b.value - a.value);
+
+const SORTS = {
+  "year-desc": {label:"Year (newest first)", fn:(a,b) => Number(b.name) - Number(a.name)},
+  "year-asc":  {label:"Year (oldest first)", fn:(a,b) => Number(a.name) - Number(b.name)},
+  "value":     {label:"Value (high to low)", fn:(a,b) => b.value - a.value}
+};
+let mode = "year-desc";
+let items = [];
+
+function resetDetail(){
+  document.getElementById("detail").innerHTML = `<h2>Details</h2><p class="hint">Select a year to see its figures and open its page.</p>`;
+}
+
+function draw(){
+  items = [...base].sort(SORTS[mode].fn);
+  document.getElementById("chart").innerHTML = `<h2>${esc(LABEL)}</h2>
+    <div class="sortbar">
+      <span class="hint">Sort by:</span>
+      ${Object.keys(SORTS).map(k => `<button data-m="${k}" class="${k===mode?"on":""}">${SORTS[k].label}</button>`).join("")}
+    </div>` +
+    items.map((it,i) => `
+      <div class="row" data-i="${i}">
+        <span>${it.name}</span>
+        <div><div class="bar" style="width:${(it.value/max*100).toFixed(2)}%"></div></div>
+        <span class="val">${fmt(it.value)}</span>
+      </div>`).join("");
+
+  document.querySelectorAll(".sortbar button").forEach(b => b.onclick = () => {
+    mode = b.dataset.m; draw(); resetDetail();
+  });
+
+  document.querySelectorAll(".row").forEach(r => r.onclick = () => {
+    document.querySelectorAll(".sel").forEach(x => x.classList.remove("sel"));
+    r.classList.add("sel");
+    const it = items[+r.dataset.i];
+    const rank = byValue.findIndex(x => x.name === it.name) + 1;
+    const url = BASE_URL + "year-from:" + it.name + "--year-to:" + it.name + "--sort:relevance";
+    document.getElementById("detail").innerHTML = `
+      <h2>${esc(LABEL)}</h2>
+      <h3>${esc(it.name)}</h3>
+      <div class="big">${fmt(it.value)}</div>
+      <dl>
+        <dt>Share of all years</dt><dd>${pct(it.value,total)}</dd>
+        <dt>Rank by value</dt><dd>${rank} of ${base.length}</dd>
+        <dt>Peak year</dt><dd>${byValue[0].name} (${fmt(max)})</dd>
+      </dl>
+      <a href="${esc(url)}" target="_blank" rel="noopener">Click here for the updated records ↗</a>`;
+  });
+}
+
+resetDetail();
+draw();
+</script>
+</body>
+</html>

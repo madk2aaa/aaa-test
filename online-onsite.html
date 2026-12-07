@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Online vs Onsite (Jun 2026)</title>
+<style>
+:root{--bg:#f6f3f8;--card:#fff;--ink:#222;--muted:#666;--navy:#12239b;--line:#e4dce8;--hover:rgba(17,144,255,.12)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1d1a21;--card:#26222b;--ink:#f1eef3;--muted:#aaa;--line:#3a3442;--hover:rgba(17,144,255,.22)}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);padding:16px}
+h1{font-size:22px;margin:8px 0 4px}
+h2{font-size:15px;margin:0 0 10px}
+.sub{color:var(--muted);font-size:13px;margin-bottom:12px}
+.layout{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
+@media (max-width:800px){.layout{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.side{position:sticky;top:12px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:600px){.pair{grid-template-columns:1fr}}
+.donut{width:200px;height:200px;border-radius:50%;position:relative;margin:8px auto 14px}
+.hole{position:absolute;inset:25%;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:13px;font-weight:600}
+.legend button{display:flex;width:100%;align-items:center;gap:8px;background:none;border:0;color:var(--ink);padding:6px;border-radius:6px;cursor:pointer;font-size:13px;text-align:left}
+.legend button:hover,.legend button.sel{background:var(--hover)}
+.dot{width:12px;height:12px;border-radius:3px;flex:none}
+.val{font-variant-numeric:tabular-nums;color:var(--muted)}
+#detail h3{margin:0 0 6px;font-size:16px;word-break:break-word}
+#detail .big{font-size:28px;font-weight:700;margin:6px 0;font-variant-numeric:tabular-nums}
+#detail dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px}
+#detail dt{color:var(--muted)}
+#detail dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#detail a{display:inline-block;margin-top:14px;background:var(--navy);color:#fff;text-decoration:none;padding:9px 14px;border-radius:8px;font-size:14px}
+.hint{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+
+<h1>Online vs Onsite</h1>
+<div class="sub">Last updated June 2026. Click any slice or legend item for details.</div>
+
+<div class="layout">
+  <div class="card" id="chart"></div>
+  <div class="side"><div class="card" id="detail"></div></div>
+</div>
+
+<script>
+// Replace with the real base URL of your collection pages.
+const BASE_URL = "https://aaa.org.hk/en/collections/search/search/access-level:";
+const PALETTE = ["#1190ff","#12239b"];
+const GROUPS = [
+  {label:"Research Collection", items:[["Online",74239],["Onsite",27709]]},
+  {label:"Library Collection",  items:[["Onsite",43991],["Online",8318]]}
+];
+
+const fmt = n => n.toLocaleString("en-US");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const pct = (v,t) => (v/t*100).toFixed(1) + "%";
+
+document.getElementById("chart").innerHTML = `<div class="pair">` + GROUPS.map((g,gi) => {
+  const total = g.items.reduce((s,[,v]) => s+v, 0);
+  let acc = 0;
+  const stops = g.items.map(([,v],i) => {
+    const a = acc; acc += v/total*100;
+    return `${PALETTE[i]} ${a}% ${acc}%`;
+  }).join(", ");
+  return `<div>
+    <h2>${esc(g.label)}</h2>
+    <div class="donut" style="background:conic-gradient(${stops})">
+      <div class="hole">${fmt(total)}<span style="font-weight:400;color:var(--muted)">items</span></div>
+    </div>
+    <div class="legend">${g.items.map(([n,v],i) => `
+      <button data-g="${gi}" data-i="${i}">
+        <span class="dot" style="background:${PALETTE[i]}"></span>
+        <span style="flex:1">${esc(n)}</span>
+        <span class="val">${fmt(v)} · ${pct(v,total)}</span>
+      </button>`).join("")}</div>
+  </div>`;
+}).join("") + `</div>`;
+
+document.getElementById("detail").innerHTML = `<h2>Details</h2><p class="hint">Select a slice to see its figures and open its page.</p>`;
+
+document.querySelectorAll(".legend button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".sel").forEach(x => x.classList.remove("sel"));
+  b.classList.add("sel");
+  const g = GROUPS[+b.dataset.g];
+  const [name, value] = g.items[+b.dataset.i];
+  const total = g.items.reduce((s,[,v]) => s+v, 0);
+  const sorted = [...g.items].sort((a,c) => c[1]-a[1]);
+  const rank = sorted.findIndex(([n]) => n === name) + 1;
+  const url = BASE_URL + slug(name) + "--collection-type:" + slug(g.label);
+  document.getElementById("detail").innerHTML = `
+    <h2>${esc(g.label)}</h2>
+    <h3>${esc(name)}</h3>
+    <div class="big">${fmt(value)}</div>
+    <dl>
+      <dt>Share of group</dt><dd>${pct(value,total)}</dd>
+      <dt>Rank in group</dt><dd>${rank} of ${g.items.length}</dd>
+      <dt>Group total</dt><dd>${fmt(total)}</dd>
+    </dl>
+    <a href="${esc(url)}" target="_blank" rel="noopener">Click here for the updated records ↗</a>`;
+});
+</script>
+</body>
+</html>
