@@ -5,13 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Research Collections (Jun 2026)</title>
 <style>
+@font-face{font-family:"AAA Display";src:url(data:fonts/AAA-Display.woff;base64, format("woff");font-weight:normal;font-style:normal;font-display:swap}
+@font-face{font-family:'AvenirPro';src: url(data:fonts/AvenirNextLTPro-It.ttf, format('truetype')}
 :root{--bg:#f6f3f8;--card:#fff;--ink:#222;--muted:#666;--accent:#1190ff;--navy:#12239b;--line:#e4dce8;--hover:rgba(17,144,255,.12)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1d1a21;--card:#26222b;--ink:#f1eef3;--muted:#aaa;--line:#3a3442;--hover:rgba(17,144,255,.22)}}
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);padding:16px}
-h1{font-size:22px;margin:8px 0 4px}
-h2{font-size:15px;margin:0 0 10px}
-.sub{color:var(--muted);font-size:13px;margin-bottom:12px}
+h1{font-size:22px;margin:8px 0 4px; font-family:"AAA Display"}
+h2{font-size:15px;margin:0 0 10px; font-family:"AAA Display"}
+.sub{color:var(--muted);font-size:15px;margin-bottom:12px}
 .layout{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
 @media (max-width:800px){.layout{grid-template-columns:1fr}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
@@ -31,11 +33,12 @@ h2{font-size:15px;margin:0 0 10px}
 #detail dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 #detail a{display:inline-block;margin-top:14px;background:var(--navy);color:#fff;text-decoration:none;padding:9px 14px;border-radius:8px;font-size:14px}
 .hint{color:var(--muted);font-size:13px}
+.label,.val,#detail .big,#detail dd{font-family:"AAA Display",AvenirPro}
 </style>
 </head>
 <body>
 
-<!--<h1>Collections Archives</h1>-->
+<!-- <h1>Collections Archives</h1> -->
 <div class="sub">Last updated December 2026. Click any row for details.</div>
 
 <div class="layout">
@@ -151,7 +154,7 @@ function draw(){
     items.map((it,i) => `
       <div class="row" data-i="${i}">
         <span class="label" title="${esc(it.name)}">${esc(it.name)}</span>
-        <div><div class="bar" style="width:${(it.value/max*100).toFixed(2)}%"></div></div>
+        <div><div class="bar" style="width:${(it.value/max*100).toFixed(2)}%" ></div></div>
         <span class="val">${fmt(it.value)}</span>
       </div>`).join("");
 
@@ -167,7 +170,7 @@ function draw(){
     const url = BASE_URL + slug(LABEL) + "/" + slug(it.id);
     document.getElementById("detail").innerHTML = `
       <h2>${esc(LABEL)}</h2>
-      <h3>${esc(it.name)}</h3>
+      <h3 style="font-family:AAA Display">${esc(it.name)}</h3>
       <div class="big">${fmt(it.value)}</div>
       <dl>
         <dt>Share of total</dt><dd>${pct(it.value,total)}</dd>
