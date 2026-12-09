@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>研究館藏</title>
+<style>
+@font-face{font-family:"SourceHanSansTC-Regular";src: url(data:fonts/SourceHanSansTC-Regular.otf, format("opentype")}
+@font-face{font-family:"SourceHanSansTC-Medium";src: url(data:fonts/SourceHanSansTC-Medium.otf, format("opentype")}
+:root{--bg:#f6f3f8;--card:#fff;--ink:#222;--muted:#666;--accent:#1190ff;--navy:#12239b;--line:#e4dce8;--hover:rgba(17,144,255,.12)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1d1a21;--card:#26222b;--ink:#f1eef3;--muted:#aaa;--line:#3a3442;--hover:rgba(17,144,255,.22)}}
+*{box-sizing:border-box}
+body{margin:0;font-family:"SourceHanSansTC-Regular",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:16px}
+h1{font-size:22px;margin:8px 0 4px}
+h2{font-size:15px;margin:0 0 10px}
+.sub{color:var(--muted);font-size:13px;margin-bottom:12px}
+.layout{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
+@media (max-width:800px){.layout{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.side{position:sticky;top:12px}
+.sortbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.sortbar button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;border-radius:999px;cursor:pointer;font-size:13px}
+.sortbar button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.row{display:grid;grid-template-columns:minmax(120px,32%) 1fr 64px;align-items:center;gap:8px;padding:4px 6px;border-radius:6px;cursor:pointer;font-size:13px}
+.row:hover,.row.sel{background:var(--hover)}
+.bar{height:12px;background:var(--accent);border-radius:3px;min-width:2px}
+.val{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#detail h3{margin:0 0 6px;font-size:16px;word-break:break-word}
+#detail .big{font-size:28px;font-weight:700;margin:6px 0;font-variant-numeric:tabular-nums}
+#detail dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px}
+#detail dt{color:var(--muted)}
+#detail dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#detail a{display:inline-block;margin-top:14px;background:var(--navy);color:#fff;text-decoration:none;padding:9px 14px;border-radius:8px;font-size:14px}
+.hint{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+
+<!--<h1>研究館藏</h1>-->
+<div class="sub">最後更新於2026年6月。点击任一行查看详情。</div>
+
+<div class="layout">
+  <div class="card" id="chart"></div>
+  <div class="side"><div class="card" id="detail"></div></div>
+</div>
+
+<script>
+// 请替换为真实的藏品页面基础网址。
+const BASE_URL = "https://aaa.org.hk/tc/archive-collection";
+const LABEL = "研究館藏";
+const SLUG = "research-collections";
+const ITEMS = [
+["竹圍工作室檔案",2140,32173],
+["貝特西達蒙檔案：水的保衛者（成都與拉薩）",225,11526],
+["Blue Space Contemporary Arts Center 檔案",340,6972],
+["張義檔案",779,32630],
+["《中國前衛藝術》展覽檔案",2980,9789],
+["《移動中的城市》檔案",1294,10379],
+["邊陲文化檔案",663,28596],
+["《來自中心之國》展覽檔案",1158,27006],
+["中國西北部當代藝術文獻與研究計劃（蘭州）",2047,14300],
+[" 豆皮文藝咖啡館檔案",772,33618],
+["鮑藹倫檔案",1183,24100],
+["費大為檔案",2177,8101],
+["茀蘭檔案",3204,7535],
+["Geeta Kapur 與 Vivan Sundaram 檔案",1623,6637],
+["Gimhongsok Archive 金泓錫檔案",538,32514],
+["Green Papaya Art Projects 檔案",2237,17106],
+["Gridthiya Gaweewong 檔案",1197,29248],
+["Gulammohammed Sheikh 檔案",2609,6811],
+["夏碧泉檔案",7123,9540],
+["戴漢志檔案",8824,7533],
+["上海展覽史：1979-2006",643,9899],
+["香港藝術史研究項目",423,8131],
+["陳沛浩檔案",506,31574],
+["黃小鵬檔案",1528,22500],
+["柯瓊樂檔案",1643,9985],
+["姜苦樂檔案",475,15918],
+["Jung Jungyeob Archive 鄭貞葉檔案",417,32524],
+["Jyoti Bhatt 檔案",3909,7399],
+["Jyotsna Bhatt 檔案",588,25690],
+["K.G. Subramanyan 檔案",566,7418],
+["孔長安檔案",773,7526],
+["蛙王郭孟浩檔案",688,7107],
+["李家昇與黃楚喬檔案",1725,31124],
+["李文檔案",3898,11786],
+["栗憲庭檔案",1875,11574],
+["呂澎檔案",986,8017],
+["馬尼拉藝術家空間檔案",832,15050],
+["毛旭輝檔案",1653,6761],
+["Ming Fay Archive 費明杰檔案",723,32526],
+["Mrinalini Mukherjee 檔案",2408,21506],
+["Nigel Cameron's Writings on Art 金馬倫藝術寫作",2860,15626],
+["Nilima Sheikh 檔案",652,15860],
+["何慶基檔案",1505,21680],
+["《外圍》展覽研究項目",149,11340],
+["文賢油漆工程行檔案",956,29462],
+["白雙全檔案：星期日生活",763,29246],
+["Sheba Chhachhi 檔案︰Om Swaha 攝影紀錄",75,13578],
+["Project 304 檔案",818,28200],
+["Rasheed Araeen 檔案",45,9595],
+["Ratan Parimoo 檔案",461,9486],
+["行為藝術檔案",172,7840],
+["Roberto Chabet 檔案",4502,6633],
+["Rohtas Gallery I 檔案",174,13618],
+["Salima Hashmi 檔案",593,11032],
+["Salon Natasha 檔案",4992,8139],
+["新樂園藝術空間檔案",703,27182],
+["新浜碼頭藝術空間檔案",452,26428],
+["蕭競聰檔案",3209,28056],
+["二號公寓檔案",416,27534],
+["陶詠白檔案",2536,22328],
+["阿普畫廊檔案",2070,25790],
+["Wahab Jaffer 檔案",1552,9920],
+["王公懿檔案",1239,29050],
+["王友身檔案",310,8029],
+["Womanifesto 檔案",738,16202],
+["Zahoor ul Akhlaq Archive",1139,28602],
+["張培力檔案",157,8403],
+["張曉剛檔案",1060,6634],
+["鄭勝天檔案",1599,7912],
+["Zubeida Agha 檔案",93,12956]
+];
+
+const fmt = n => n.toLocaleString("en-US");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const pct = (v,t) => (v/t*100).toFixed(1) + "%";
+
+const base = ITEMS.map(([name,value,id]) => ({name,value,id}));
+const total = base.reduce((s,i) => s + i.value, 0);
+const max = Math.max(...base.map(i => i.value));
+const byValue = [...base].sort((a,b) => b.value - a.value);
+
+const SORTS = {
+  name:  {label:"名称（A–Z）",   fn:(a,b) => a.name.localeCompare(b.name)},
+  value: {label:"数值（由高到低）", fn:(a,b) => b.value - a.value}
+};
+let mode = "value";
+let items = [];
+
+function resetDetail(){
+  document.getElementById("detail").innerHTML = `<h2>详情</h2><p class="hint">点击项目查看数据并打开其页面。</p>`;
+}
+
+function draw(){
+  items = [...base].sort(SORTS[mode].fn);
+  document.getElementById("chart").innerHTML = `<h2>${esc(LABEL)}</h2>
+    <div class="sortbar">
+      <span class="hint">排序方式：</span>
+      ${Object.keys(SORTS).map(k => `<button data-m="${k}" class="${k===mode?"on":""}">${SORTS[k].label}</button>`).join("")}
+    </div>` +
+    items.map((it,i) => `
+      <div class="row" data-i="${i}">
+        <span class="label" title="${esc(it.name)}">${esc(it.name)}</span>
+        <div><div class="bar" style="width:${(it.value/max*100).toFixed(2)}%"></div></div>
+        <span class="val">${fmt(it.value)}</span>
+      </div>`).join("");
+
+  document.querySelectorAll(".sortbar button").forEach(b => b.onclick = () => {
+    mode = b.dataset.m; draw(); resetDetail();
+  });
+
+  document.querySelectorAll(".row").forEach(r => r.onclick = () => {
+    document.querySelectorAll(".sel").forEach(x => x.classList.remove("sel"));
+    r.classList.add("sel");
+    const it = items[+r.dataset.i];
+    const rank = byValue.findIndex(x => x.name === it.name) + 1;
+    const url = BASE_URL + "/" + slug(it.id);
+    document.getElementById("detail").innerHTML = `
+      <h2>${esc(LABEL)}</h2>
+      <h3>${esc(it.name)}</h3>
+      <div class="big">${fmt(it.value)}</div>
+      <dl>
+        <dt>占总数比例</dt><dd>${pct(it.value,total)}</dd>
+        <dt>按数量排名</dt><dd>第 ${rank} 位，共 ${base.length} 位</dd>
+        <dt>最大档案</dt><dd>${fmt(max)}</dd>
+      </dl>
+      <a href="${esc(url)}" target="_blank" rel="noopener">打开藏品页面 ↗</a>`;
+  });
+}
+
+resetDetail();
+draw();
+</script>
+</body>
+</html>

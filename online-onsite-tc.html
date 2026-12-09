@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>線上與現場</title>
+<style>
+@font-face{font-family:"SourceHanSansTC-Regular";src: url(data:fonts/SourceHanSansTC-Regular.otf, format("opentype")}
+@font-face{font-family:"SourceHanSansTC-Medium";src: url(data:fonts/SourceHanSansTC-Medium.otf, format("opentype")}
+:root{--bg:#f6f3f8;--card:#fff;--ink:#222;--muted:#666;--accent:#1190ff;--navy:#12239b;--line:#e4dce8;--hover:rgba(17,144,255,.12)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1d1a21;--card:#26222b;--ink:#f1eef3;--muted:#aaa;--line:#3a3442;--hover:rgba(17,144,255,.22)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:"SourceHanSansTC-Regular",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:16px}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:21px;margin:2px 0 4px}
+h2{font-size:16px;margin:0 0 10px}
+h3{font-size:14px;margin:12px 0 6px;color:var(--muted);font-weight:600}
+.sub{color:var(--muted);font-size:13px;margin-bottom:14px}
+.layout{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px;min-width:0}
+.sortbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.sortbar button{flex:1 1 40%;min-height:44px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 10px;border-radius:12px;font-size:14px;cursor:pointer}
+.sortbar button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.row{padding:10px 8px;border-radius:10px;cursor:pointer;border-bottom:1px solid var(--line)}
+.row:hover,.row:active,.row.sel{background:var(--hover)}
+.name{display:block;word-break:break-word;margin-bottom:6px}
+.line{display:flex;align-items:center;gap:10px}
+.track{flex:1}
+.bar{height:10px;background:var(--accent);border-radius:5px;min-width:2px}
+.val{min-width:64px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px}
+.lg{display:flex;align-items:center;gap:10px}
+.lg .name{flex:1;margin:0}
+.lg .val{min-width:0;white-space:nowrap}
+.dot{width:12px;height:12px;border-radius:3px;flex:none}
+.stack{display:flex;height:48px;border-radius:10px;overflow:hidden;margin-bottom:8px}
+.gblock + .gblock{margin-top:18px}
+.donut{display:block;width:100%;max-width:220px;height:auto;margin:6px auto 12px;overflow:visible}
+.seg{cursor:pointer;transition:opacity .15s}
+.seg:hover,.seg.sel{opacity:.75}
+.dc{font-size:26px;font-weight:700;fill:var(--ink)}
+.dl{font-size:13px;fill:var(--muted)}
+.hint{color:var(--muted);font-size:13px;margin:4px 0}
+#detail h2{color:var(--muted);font-size:13px;font-weight:600;margin:0 0 2px}
+#detail h3{color:var(--ink);font-size:17px;margin:0 0 4px}
+.big{font-size:30px;font-weight:700;margin:6px 0 10px;font-variant-numeric:tabular-nums}
+dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:8px 12px;font-size:14px}
+dt{color:var(--muted)}
+dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#detail a{display:block;margin-top:16px;background:var(--navy);color:#fff;text-decoration:none;text-align:center;padding:13px;border-radius:12px;font-size:15px}
+
+@media (min-width:820px){
+  body{padding:28px 32px 40px}
+  h1{font-size:28px}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+  .side{position:sticky;top:20px}
+  .sortbar button{flex:0 0 auto;min-height:40px;font-size:14px}
+  .row{padding:11px 12px}
+  .name{font-size:15px;margin-bottom:6px}
+  .val{font-size:15px}
+  .stack{height:72px}
+  .donuts{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+  .gblock + .gblock{margin-top:0}
+  .donut{max-width:260px}
+  .big{font-size:36px}
+}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>線上與現場</h1>
+<div class="sub">最後更新於 2026年12月。点击任一扇区或图例项查看详情。</div>
+<div class="layout">
+  <div class="card" id="chart"></div>
+  <div class="side"><div class="card" id="detail"></div></div>
+</div>
+</div>
+<script>
+<!-- https://aaa.org.hk/tc/collections/search/search/access-level:%E7%B7%9A%E4%B8%8A%E9%96%B1%E8%A6%BD--collection-type:research-collection -->
+const C = {
+"kind": "access", 
+"base": "https://aaa.org.hk/tc/collections/search/search/access-level:", 
+"slug": null, 
+"t": {"details": "詳情", 
+"hintSelect": "點選項目即可查看數據並開啟其頁面。", 
+"share": "佔總數比例", 
+"shareColl": "佔館藏比例", 
+"shareGroup": "佔組別比例", 
+"shareYears": "佔所有年份比例", 
+"rank": "依數量排名", 
+"rankGroup": "", 
+"largest": "最大檔案", 
+"peak": "峰值年份",
+"total": "館藏總數", 
+"groupTotal": "組別總數", 
+"open": "開啟藏品頁面 ↗", 
+"blockHint": "色塊寬度代表各類別占比，點選查看詳情。", 
+"unit": "項紀錄", 
+"updated": "最後更新：2026年6月。點選任一項目查看詳情。", 
+"yearSuffix": " 年", 
+"rankFmt": "第 {r} 位，共 {n} 位"}, 
+"groups": [{"label": "研究館藏","slug": "research-collection",
+"items":[{"name": "", "value": 79448, "key": "線上閱覽"},
+{"name": "", "value": 28681, "key": "館內閱覽"}]}, 
+{"label": "圖書館館藏", "slug": "library-collection", 
+"items": [{"name": "", "value": 44692, "key": "館內閱覽"}, 
+{"name": "", "value": 8504, "key": "線上閱覽"}]}]};
+const T = C.t, PAL = ["#1190ff","#12239b","#e046a8","#e0a800","#7a4fc4","#e0474c","#2aa198","#e87a2f"];
+const COL = {線上閱覽:"#1190ff", 館內閱覽:"#e87a2f"};
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString("en-US");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct = (v,t) => (v/t*100).toFixed(1) + "%";
+const sum = a => a.reduce((s,x) => s + x.value, 0);
+const rankTxt = (r,n) => T.rankFmt.replace("{r}", r).replace("{n}", n);
+<!-- const yr = n => C.kind === "year" ? n + T.yearSuffix : n; -->
+const urlOf = (grp,key) => C.base + name + key + "--collection-type:" + grp;
+<!-- const CMP = { -->
+  <!-- name: (a,b) => a.name.localeCompare(b.name, T.locale), -->
+  <!-- value: (a,b) => b.value - a.value, -->
+  <!-- "year-desc": (a,b) => Number(b.name) - Number(a.name), -->
+  <!-- "year-asc": (a,b) => Number(a.name) - Number(b.name) -->
+<!-- }; -->
+let mode = C.defSort;
+const isSmall = () => window.matchMedia("(max-width: 819px)").matches;
+const dl = rows => "<dl>" + rows.map(([k,v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("") + "</dl>";
+const head = (h2, name, big, rows, link) =>
+  `<h2>${esc(h2)}</h2><h3>${esc(name)}</h3><div class="big">${fmt(big)}</div>${dl(rows)}<a href="${esc(link)}" target="_blank" rel="noopener">${T.open}</a>`;
+function reset(){ $("detail").innerHTML = `<h2>${T.details}</h2><p class="hint">${T.hintSelect}</p>`; }
+function show(html){
+  $("detail").innerHTML = html;
+  if (isSmall()) $("detail").scrollIntoView({behavior:"smooth", block:"start"});
+}
+function sel(el){ document.querySelectorAll(".sel").forEach(x => x.classList.remove("sel")); el.classList.add("sel"); }
+
+function renderBars(){
+  const items = C.items, total = sum(items), max = Math.max(...items.map(i => i.value)), n = items.length;
+  <!-- const sorted = [...items].sort(CMP[mode]), byValue = [...items].sort(CMP.value); -->
+  $("chart").innerHTML = `<h2>${esc(C.title)}</h2>
+    <div class="sortbar">${C.sorts.map(([k,l]) => `<button data-m="${k}" class="${k===mode?"on":""}">${l}</button>`).join("")}</div>` +
+    sorted.map((it,i) => `<div class="row" data-i="${i}">
+      <span class="name">${esc(it.name)}</span>
+      <div class="line"><div class="track"><div class="bar" style="width:${(it.value/max*100).toFixed(2)}%"></div></div>
+      <span class="val">${fmt(it.value)}</span></div></div>`).join("");
+  $("chart").querySelectorAll(".sortbar button").forEach(b => b.onclick = () => { mode = b.dataset.m; renderBars(); reset(); });
+  $("chart").querySelectorAll(".row").forEach(r => r.onclick = () => {
+    sel(r);
+    const it = sorted[+r.dataset.i];
+    const rank = byValue.findIndex(x => x.name === it.name) + 1;
+    const extra = C.extra === "peak" ? [T.peak, `${yr(byValue[0].name)} (${fmt(max)})`] : [T.largest, fmt(max)];
+    show(head(C.title, yr(it.name), it.value, [[T.share, pct(it.value,total)], [T.rank, rankTxt(rank,n)], extra], urlOf(C.slug, it.key)));
+  });
+}
+
+function renderBlocks(){
+  const items = [...C.items].sort((a,b) => b.value - a.value), total = sum(items), n = items.length;
+  $("chart").innerHTML = `<h2>${esc(C.title)}</h2>
+    <div class="stack">${items.map((it,i) => `<div style="flex:${it.value} 1 0;background:${PAL[i]}"></div>`).join("")}</div>
+    <p class="hint">${T.blockHint}</p>` +
+    items.map((it,i) => `<div class="row lg" data-i="${i}">
+      <span class="dot" style="background:${PAL[i]}"></span>
+      <span class="name">${esc(it.name)}</span>
+      <span class="val">${fmt(it.value)} · ${pct(it.value,total)}</span></div>`).join("");
+  $("chart").querySelectorAll(".row").forEach(r => r.onclick = () => {
+    sel(r);
+    const i = +r.dataset.i, it = items[i];
+    show(head(C.title, it.name, it.value, [[T.shareColl, pct(it.value,total)], [T.rank, rankTxt(i+1,n)], [T.total, fmt(total)]], urlOf(C.slug, it.key)));
+  });
+}
+
+function showGroupItem(gi, i, rowEl){
+  const g = C.groups[gi], it = g.items[i], total = sum(g.items);
+  <!-- const rank = [...g.items].sort(CMP.value).findIndex(x => x.name === it.name) + 1; -->
+  if (rowEl) sel(rowEl);
+  <!-- show(head(g.label, it.name, it.value, [[T.shareGroup, pct(it.value,total)], [T.rankGroup, rankTxt(rank,g.items.length)], [T.groupTotal, fmt(total)]], urlOf(g.slug, it.key))); -->\
+  <!--Removing the Rank Group -->
+  show(head(g.label, it.name, it.value, [[T.shareGroup, pct(it.value,total)], [T.groupTotal, fmt(total)]], urlOf(g.slug, it.key)));	
+}
+
+function donutSVG(g, gi){
+  const R = 80, L = 2 * Math.PI * R, total = sum(g.items);
+  let off = 0;
+  const segs = g.items.map((it,i) => {
+    const len = it.value / total * L, col = COL[it.key] || PAL[i];
+    const s = `<circle class="seg" data-g="${gi}" data-i="${i}" cx="100" cy="100" r="${R}" fill="none" stroke="${col}" stroke-width="34"
+      stroke-dasharray="${len} ${L - len}" stroke-dashoffset="${-off}" transform="rotate(-90 100 100)">
+      <title>${esc(it.name)}: ${fmt(it.value)} (${pct(it.value,total)})</title></circle>`;
+    off += len; return s;
+  }).join("");
+  return `<svg class="donut" viewBox="0 0 200 200" role="img" aria-label="${esc(g.label)}">${segs}
+    <text class="dc" x="100" y="98" text-anchor="middle">${fmt(total)}</text>
+    <text class="dl" x="100" y="120" text-anchor="middle">${T.unit}</text></svg>`;
+}
+
+function renderDonuts(){
+  $("chart").innerHTML = `<h2></h2><div class="donuts">` + C.groups.map((g,gi) =>
+    `<div class="gblock"><h2>${esc(g.label)}</h2>${donutSVG(g, gi)}` +
+    g.items.map((it,i) => { const total = sum(g.items); return `<div class="row lg" data-g="${gi}" data-i="${i}">
+      <span class="dot" style="background:${COL[it.key] || PAL[i]}"></span>
+      <span class="name">${esc(it.name)}</span>
+      <span class="val">${fmt(it.value)} · ${pct(it.value,total)}</span></div>`; }).join("") + `</div>`
+  ).join("") + `</div>`;
+  $("chart").querySelectorAll(".row").forEach(r => r.onclick = () => showGroupItem(+r.dataset.g, +r.dataset.i, r));
+  $("chart").querySelectorAll(".seg").forEach(s => s.onclick = () => {
+    const row = $("chart").querySelector(`.row[data-g="${s.dataset.g}"][data-i="${s.dataset.i}"]`);
+    showGroupItem(+s.dataset.g, +s.dataset.i, row);
+  });
+}
+
+function draw(){
+  if (C.kind === "blocks") renderBlocks();
+  else if (C.kind === "access") renderDonuts();
+  else renderBars();
+  reset();
+}
+draw();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>创作/出版年份</title>
+<style>
+@font-face{font-family:"SourceHanSansTC-Regular";src: url(data:fonts/SourceHanSansTC-Regular.otf, format("opentype")}
+@font-face{font-family:"SourceHanSansTC-Medium";src: url(data:fonts/SourceHanSansTC-Medium.otf, format("opentype")}
+:root{--bg:#f6f3f8;--card:#fff;--ink:#222;--muted:#666;--accent:#1190ff;--navy:#12239b;--line:#e4dce8;--hover:rgba(17,144,255,.12)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1d1a21;--card:#26222b;--ink:#f1eef3;--muted:#aaa;--line:#3a3442;--hover:rgba(17,144,255,.22)}}
+*{box-sizing:border-box}
+body{margin:0;font-family:"SourceHanSansTC-Regular",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:16px}
+h1{font-size:22px;margin:8px 0 4px}
+h2{font-size:15px;margin:0 0 10px}
+.sub{color:var(--muted);font-size:13px;margin-bottom:12px}
+.layout{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
+@media (max-width:800px){.layout{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.side{position:sticky;top:12px}
+.sortbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.sortbar button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;border-radius:999px;cursor:pointer;font-size:13px}
+.sortbar button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.row{display:grid;grid-template-columns:56px 1fr 64px;align-items:center;gap:8px;padding:3px 6px;border-radius:6px;cursor:pointer;font-size:13px}
+.row:hover,.row.sel{background:var(--hover)}
+.bar{height:12px;background:var(--accent);border-radius:3px;min-width:2px}
+.val{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+#detail h3{margin:0 0 6px;font-size:16px;word-break:break-word}
+#detail .big{font-size:28px;font-weight:700;margin:6px 0;font-variant-numeric:tabular-nums}
+#detail dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px}
+#detail dt{color:var(--muted)}
+#detail dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#detail a{display:inline-block;margin-top:14px;background:var(--navy);color:#fff;text-decoration:none;padding:9px 14px;border-radius:8px;font-size:14px}
+.hint{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+
+<!--<h1>创作/出版年份</h1>-->
+<div class="sub">最后更新：2026年6月。点击任一年份查看详情。</div>
+
+<div class="layout">
+  <div class="card" id="chart"></div>
+  <div class="side"><div class="card" id="detail"></div></div>
+</div>
+
+<script>
+// 请替换为真实的藏品页面基础网址。
+const BASE_URL = "https://aaa.org.hk/tc/collections/search/search/";
+const LABEL = "创作/出版年份";
+const ITEMS = [
+[2026,246],
+[2025,511],
+[2024,645],
+[2023,760],
+[2022,703],
+[2021,667],
+[2020,757],
+[2019,893],
+[2018,1121],
+[2017,1216],
+[2016,1349],
+[2015,1609],
+[2014,1611],
+[2013,2103],
+[2012,2419],
+[2011,3004],
+[2010,3373],
+[2009,3721],
+[2008,5406],
+[2007,4476],
+[2006,4098],
+[2005,4646],
+[2004,4145],
+[2003,4111],
+[2002,3269],
+[2001,3044],
+[2000,2775],
+[1999,2911],
+[1998,2770],
+[1997,3291],
+[1996,2750],
+[1995,3212],
+[1994,3044],
+[1993,3500],
+[1992,2950],
+[1991,2302],
+[1990,1909],
+[1989,1896],
+[1988,1876],
+[1987,1066],
+[1986,1869],
+[1985,1412],
+[1984,1176],
+[1983,1090],
+[1982,928],
+[1981,769],
+[1979,808],
+[1978,848],
+[1977,976],
+[1976,611],
+[1975,695],
+[1974,556],
+[1973,371],
+[1972,349]
+];
+
+const fmt = n => n.toLocaleString("en-US");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct = (v,t) => (v/t*100).toFixed(1) + "%";
+
+const base = ITEMS.map(([y,v]) => ({name:String(y), value:v}));
+const total = base.reduce((s,i) => s + i.value, 0);
+const max = Math.max(...base.map(i => i.value));
+const byValue = [...base].sort((a,b) => b.value - a.value);
+
+const SORTS = {
+  "year-desc": {label:"年份（由新到旧）", fn:(a,b) => Number(b.name) - Number(a.name)},
+  "year-asc":  {label:"年份（由旧到新）", fn:(a,b) => Number(a.name) - Number(b.name)},
+  "value":     {label:"数值（由高到低）", fn:(a,b) => b.value - a.value}
+};
+let mode = "year-desc";
+let items = [];
+
+function resetDetail(){
+  document.getElementById("detail").innerHTML = `<h2>详情</h2><p class="hint">点击年份查看数据并打开其页面。</p>`;
+}
+
+function draw(){
+  items = [...base].sort(SORTS[mode].fn);
+  document.getElementById("chart").innerHTML = `<h2>${esc(LABEL)}</h2>
+    <div class="sortbar">
+      <span class="hint">排序方式：</span>
+      ${Object.keys(SORTS).map(k => `<button data-m="${k}" class="${k===mode?"on":""}">${SORTS[k].label}</button>`).join("")}
+    </div>` +
+    items.map((it,i) => `
+      <div class="row" data-i="${i}">
+        <span>${it.name}</span>
+        <div><div class="bar" style="width:${(it.value/max*100).toFixed(2)}%"></div></div>
+        <span class="val">${fmt(it.value)}</span>
+      </div>`).join("");
+
+  document.querySelectorAll(".sortbar button").forEach(b => b.onclick = () => {
+    mode = b.dataset.m; draw(); resetDetail();
+  });
+
+  document.querySelectorAll(".row").forEach(r => r.onclick = () => {
+    document.querySelectorAll(".sel").forEach(x => x.classList.remove("sel"));
+    r.classList.add("sel");
+    const it = items[+r.dataset.i];
+    const rank = byValue.findIndex(x => x.name === it.name) + 1;
+        const url = BASE_URL + "year-from:" + it.name + "--year-to:" + it.name + "--sort:relevance";
+    document.getElementById("detail").innerHTML = `
+      <h2>${esc(LABEL)}</h2>
+      <h3>${esc(it.name)} 年</h3>
+      <div class="big">${fmt(it.value)}</div>
+      <dl>
+        <dt>占所有年份比例</dt><dd>${pct(it.value,total)}</dd>
+        <dt>按数量排名</dt><dd>第 ${rank} 位，共 ${base.length} 位</dd>
+        <dt>峰值年份</dt><dd>${byValue[0].name} 年（${fmt(max)}）</dd>
+      </dl>
+      <a href="${esc(url)}" target="_blank" rel="noopener">打开藏品页面 ↗</a>`;
+  });
+}
+
+resetDetail();
+draw();
+</script>
+</body>
+</html>
